@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-INPUT_FILE = "Original_Texts/catechism_usccb.txt"
+INPUT_FILE = "Original_Texts/catechism_preprocessed.txt"
 OUTPUT_ROOT = "."
 
 
@@ -56,10 +56,19 @@ def get_paragraph_number(line, current_end=None):
     If current_end is given, only accept numbers greater than it (in-sequence validation).
     """
     m = re.match(r'^(\d{2,4})\s+(.+)$', line.strip())
+    if m and m.group(2).startswith('[FOOTNOTE]'):
+        return None
     if m:
         num = int(m.group(1))
         text = m.group(2)
         if 1 <= num <= 2865 and len(text) > 50:
+            # Filter out footnote/citation lines (short ones)
+            if (text.startswith('Cf.') or text.startswith('cf.')) and len(text) < 100:
+                return None
+            if text.endswith('.') and len(text.split()) < 6:
+                return None
+            if re.match(r'^[A-Z][a-z]+ .+ DS \d+', text) and len(text) < 100:
+                return None
             if current_end is None or num > current_end:
                 return num
     return None
@@ -99,6 +108,9 @@ def main():
     total_paras = 0
     total_articles = 0
     content_started = False
+
+    # Track paragraph numbers to detect duplicates
+    seen_paras = set()
 
     def flush_article():
         """Write current article to file."""
@@ -233,13 +245,17 @@ def main():
         # Regular paragraph or content
         if current_part > 0:
             para = get_paragraph_number(stripped, current_end=article_end_para)
-            if para:
+            if para and para not in seen_paras:
+                # New paragraph
+                seen_paras.add(para)
                 total_paras += 1
                 if article_start_para is None:
                     article_start_para = para
                 article_end_para = para
-
-            article_lines.append(line)
+                article_lines.append(line)
+            else:
+                # Continuation or duplicate footnote reference
+                article_lines.append(line)
 
     # Flush final article
     flush_article()

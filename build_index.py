@@ -26,6 +26,17 @@ PART_DIRS = ["Part_One", "Part_Two", "Part_Three", "Part_Four"]
 # Regex patterns for paragraph detection
 PARA_RE = re.compile(r'^(\d{2,4})\s+(.+)$')
 
+# Known non-paragraph patterns (footnotes, cross-references, etc.)
+def is_paragraph_start(text):
+    """Check if a line starting with a number is an actual paragraph."""
+    # Exclude preprocessed footnote markers
+    if text.startswith('[FOOTNOTE]'):
+        return False
+    # Very short lines (likely citations)
+    if len(text) < 50:
+        return False
+    return True
+
 
 def init_database(db_path):
     """Initialize the SQLite database and create tables."""
@@ -104,8 +115,12 @@ def parse_article_metadata(filepath):
     return metadata
 
 
-def split_article_into_paragraphs(content):
-    """Split article content into individual numbered paragraphs."""
+def split_article_into_paragraphs(content, last_para_num=0):
+    """Split article content into individual numbered paragraphs.
+    
+    Only accepts paragraph numbers that are strictly greater than the last seen number,
+    ensuring we never index the same paragraph number twice (handles footnote references).
+    """
     paragraphs = []
     lines = content.split('\n')
     
@@ -117,19 +132,27 @@ def split_article_into_paragraphs(content):
         if not stripped:
             if current_content and current_para_num is not None:
                 paragraphs.append((current_para_num, ' '.join(current_content).strip()))
+                last_para_num = current_para_num
                 current_content = []
                 current_para_num = None
             continue
         
         # Check if this line starts a new paragraph
         m = PARA_RE.match(stripped)
-        if m and len(m.group(2)) > 50:
-            # Save previous paragraph if any
-            if current_content and current_para_num is not None:
-                paragraphs.append((current_para_num, ' '.join(current_content).strip()))
-            
-            current_para_num = int(m.group(1))
-            current_content = [m.group(2)]
+        if m and is_paragraph_start(m.group(2)):
+            proposed_num = int(m.group(1))
+            # Only accept if it's strictly greater than last seen
+            if proposed_num > last_para_num:
+                # Save previous paragraph if any
+                if current_content and current_para_num is not None:
+                    paragraphs.append((current_para_num, ' '.join(current_content).strip()))
+                    last_para_num = current_para_num
+                
+                current_para_num = proposed_num
+                current_content = [m.group(2)]
+            else:
+                # Footnote reference, not a real paragraph start
+                current_content.append(stripped)
         else:
             # Continuation of current paragraph or non-paragraph content
             current_content.append(stripped)
@@ -138,7 +161,7 @@ def split_article_into_paragraphs(content):
     if current_content and current_para_num is not None:
         paragraphs.append((current_para_num, ' '.join(current_content).strip()))
     
-    return paragraphs
+    return paragraphs, current_para_num if current_para_num else last_para_num
 
 
 def index_articles(conn, base_path):
@@ -148,6 +171,7 @@ def index_articles(conn, base_path):
     total_articles = 0
     total_paragraphs = 0
     errors = []
+    indexed_paras = set()  # Track paragraph numbers to avoid duplicates
     
     for part_dir_name in PART_DIRS:
         part_dir = os.path.join(base_path, part_dir_name)
@@ -213,19 +237,22 @@ def index_articles(conn, base_path):
                 """, (content_id, content))
                 
                 # Split into paragraphs and index individually
-                article_paragraphs = split_article_into_paragraphs(content)
+                # Reset last_para for each article file
+                article_paragraphs, _ = split_article_into_paragraphs(content, 0)
                 for para_num, para_content in article_paragraphs:
-                    cur.execute("""
-                        INSERT INTO paragraphs (article_id, paragraph_num, content)
-                        VALUES (?, ?, ?)
-                    """, (article_id, para_num, para_content))
-                    para_id = cur.lastrowid
-                    
-                    cur.execute("""
-                        INSERT INTO paragraph_fts (rowid, content)
-                        VALUES (?, ?)
-                    """, (para_id, para_content))
-                    total_paragraphs += 1
+                    if para_num not in indexed_paras:
+                        cur.execute("""
+                            INSERT INTO paragraphs (article_id, paragraph_num, content)
+                            VALUES (?, ?, ?)
+                        """, (article_id, para_num, para_content))
+                        para_id = cur.lastrowid
+                        
+                        cur.execute("""
+                            INSERT INTO paragraph_fts (rowid, content)
+                            VALUES (?, ?)
+                        """, (para_id, para_content))
+                        total_paragraphs += 1
+                        indexed_paras.add(para_num)
                 
                 total_articles += 1
                 

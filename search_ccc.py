@@ -290,6 +290,10 @@ def print_results(results, query, args):
 def main():
     args = parse_args()
 
+    if not args.query:
+        print("Error: Query is required")
+        return
+
     conn = connect_db(args.database)
 
     if args.paragraphs:
