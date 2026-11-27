@@ -76,6 +76,8 @@ def init_database(db_path):
         
         CREATE VIRTUAL TABLE article_fts USING fts5(content, content_rowid='id');
         CREATE VIRTUAL TABLE paragraph_fts USING fts5(content, content_rowid='id');
+        
+        CREATE INDEX IF NOT EXISTS idx_paragraphs_num ON paragraphs(paragraph_num);
     """)
     
     conn.commit()

@@ -2,7 +2,7 @@
 """
 Search the Catechism index using SQLite FTS5.
 
-Interface: python3 search_summum.py <query> [options]
+Interface: python3 search_summum.py [query] [options]
 
 Options:
   -d, --database PATH   Path to SQLite index (default: catechism.db)
@@ -12,10 +12,17 @@ Options:
   -a, --article NAME    Filter by article name
   -q, --paragraph NUM   Exact paragraph number
   -r, --range START-END Paragraph range (e.g., "100-200")
+  --show NUM            Display full text of a specific paragraph by number
   -l, --limit N         Max results (default: 20)
   --paths               Show file paths instead of scores
   --paragraphs          Search at paragraph level instead of article level
   -h, --help            Show help
+
+Examples:
+  search_ccc.py virtue
+  search_ccc.py "intellectual soul"
+  search_ccc.py --show 1999
+  search_ccc.py --show 1
 """
 
 import argparse
@@ -23,6 +30,7 @@ import os
 import re
 import sqlite3
 import sys
+import unicodedata
 
 DEFAULT_DB = "catechism.db"
 
@@ -45,6 +53,28 @@ PART_MAP = {
     "part four": "Four",
 }
 
+# Unicode apostrophe/quote variants to normalize
+APOSTROPHE_VARIANTS = [
+    "\u2018",  # LEFT SINGLE QUOTATION MARK
+    "\u2019",  # RIGHT SINGLE QUOTATION MARK
+    "\u02BC",  # MODIFIER LETTER APOSTROPHE
+    "\uFF07",  # FULLWIDTH APOSTROPHE
+    "\u201B",  # SINGLE HIGH-REVERSED-9 QUOTATION MARK
+]
+
+
+def normalize_apostrophes(text):
+    """
+    Normalize all apostrophe/quote variants to ASCII apostrophe (').
+    Enables case-insensitive matching with apostrophe variants.
+    """
+    if not text:
+        return text
+    result = text
+    for variant in APOSTROPHE_VARIANTS:
+        result = result.replace(variant, "'")
+    return result
+
 
 def parse_args():
     parser = argparse.ArgumentParser(
@@ -61,9 +91,11 @@ Examples:
   search_summum.py "intellectual soul"
   search_summum.py grace AND baptism
   search_summum.py faith --part One
-  search_summum.py love --paragraphs --limit 5""",
+  search_summum.py love --paragraphs --limit 5
+  search_summum.py --show 1999""",
     )
-    parser.add_argument("query", help="Search query")
+    parser.add_argument("query", nargs="?", default=None, help="Search query")
+    parser.add_argument("--show", type=int, metavar="NUM", help="Display full text of paragraph NUM (no search query needed)")
     parser.add_argument("-d", "--database", default=DEFAULT_DB, help="Path to SQLite index")
     parser.add_argument("-p", "--part", dest="part", help="Filter by part (One, Two, Three, Four or Roman numerals)")
     parser.add_argument("-s", "--section", help="Filter by section name")
@@ -150,6 +182,21 @@ def search_articles(conn, query, args):
     """
     params = [fts_query]
 
+    if args.paragraph:
+        sql += " AND a.paragraph_start <= ? AND a.paragraph_end >= ?"
+        params.extend([args.paragraph, args.paragraph])
+
+    if args.para_range:
+        try:
+            start, end = args.para_range.split("-", 1)
+            start = int(start.strip())
+            end = int(end.strip())
+            sql += " AND a.paragraph_start <= ? AND a.paragraph_end >= ?"
+            params.extend([end, start])
+        except ValueError:
+            print(f"Error: invalid range: {args.para_range}")
+            return []
+
     if args.part:
         normalized = normalize_part(args.part)
         if normalized:
@@ -157,16 +204,21 @@ def search_articles(conn, query, args):
             params.append(normalized)
 
     if args.section:
-        sql += " AND a.section LIKE ?"
-        params.append(f"%{args.section}%")
+        # Normalize apostrophes in user input for case-insensitive matching
+        section_pattern = normalize_apostrophes(args.section).strip()
+        # Normalize database values using REPLACE to handle Unicode apostrophes
+        sql += " AND LOWER(REPLACE(a.section, '\u2019', \"'\")) LIKE ?"
+        params.append(f"%{section_pattern.lower()}%")
 
     if args.chapter:
-        sql += " AND a.chapter LIKE ?"
-        params.append(f"%{args.chapter}%")
+        chapter_pattern = normalize_apostrophes(args.chapter).strip()
+        sql += " AND LOWER(a.chapter) LIKE ?"
+        params.append(f"%{chapter_pattern.lower()}%")
 
     if args.article:
-        sql += " AND a.article LIKE ?"
-        params.append(f"%{args.article}%")
+        article_pattern = normalize_apostrophes(args.article).strip()
+        sql += " AND LOWER(a.article) LIKE ?"
+        params.append(f"%{article_pattern.lower()}%")
 
     sql += " ORDER BY article_fts.rank ASC LIMIT ?"
     params.append(args.limit)
@@ -207,7 +259,7 @@ def search_paragraphs(conn, query, args):
             start, end = args.para_range.split("-", 1)
             start = int(start.strip())
             end = int(end.strip())
-            sql += " AND p.paragraph_num BETWEEN ? AND ?"
+            sql += " AND p.paragraph_num >= ? AND p.paragraph_num <= ?"
             params.extend([start, end])
         except ValueError:
             print(f"Error: invalid range: {args.para_range}")
@@ -220,16 +272,21 @@ def search_paragraphs(conn, query, args):
             params.append(normalized)
 
     if args.section:
-        sql += " AND a.section LIKE ?"
-        params.append(f"%{args.section}%")
+        # Normalize apostrophes in user input for case-insensitive matching
+        section_pattern = normalize_apostrophes(args.section).strip()
+        # Normalize database values using REPLACE to handle Unicode apostrophes
+        sql += " AND LOWER(REPLACE(a.section, '\u2019', \"'\")) LIKE ?"
+        params.append(f"%{section_pattern.lower()}%")
 
     if args.chapter:
-        sql += " AND a.chapter LIKE ?"
-        params.append(f"%{args.chapter}%")
+        chapter_pattern = normalize_apostrophes(args.chapter).strip()
+        sql += " AND LOWER(a.chapter) LIKE ?"
+        params.append(f"%{chapter_pattern.lower()}%")
 
     if args.article:
-        sql += " AND a.article LIKE ?"
-        params.append(f"%{args.article}%")
+        article_pattern = normalize_apostrophes(args.article).strip()
+        sql += " AND LOWER(a.article) LIKE ?"
+        params.append(f"%{article_pattern.lower()}%")
 
     sql += " ORDER BY paragraph_fts.rank ASC LIMIT ?"
     params.append(args.limit)
@@ -251,6 +308,39 @@ def format_article_location(row):
     if row["article"]:
         parts.append(row["article"])
     return ", ".join(parts)
+
+
+def show_paragraph(conn, para_num):
+    """Display the full text of a specific paragraph by number."""
+    sql = """
+        SELECT
+            p.paragraph_num,
+            p.content,
+            p.article_id,
+            a.part,
+            a.section,
+            a.chapter,
+            a.article
+        FROM paragraphs p
+        JOIN articles a ON a.id = p.article_id
+        WHERE p.paragraph_num = ?
+    """
+    cur = conn.execute(sql, [para_num])
+    row = cur.fetchone()
+
+    if row is None:
+        print(f"Error: Paragraph {para_num} not found in the Catechism.")
+        return
+
+    row = dict(row)
+
+    print(f"Paragraph {row['paragraph_num']}")
+    print(f"{format_article_location(row)}")
+    print("-" * 60)
+    content = row["content"].strip()
+    if content:
+        print(content)
+    print("-" * 60)
 
 
 def print_results(results, query, args):
@@ -290,13 +380,26 @@ def print_results(results, query, args):
 def main():
     args = parse_args()
 
-    if not args.query:
-        print("Error: Query is required")
-        return
-
     conn = connect_db(args.database)
 
-    if args.paragraphs:
+    if args.show is not None:
+        # --show displays a paragraph by number; no query required
+        show_paragraph(conn, args.show)
+        conn.close()
+        return
+
+    if not args.query:
+        print("Error: Query is required (use --show NUM to display a specific paragraph)")
+        conn.close()
+        return
+
+    if args.paragraph or args.para_range:
+        # If paragraph or range is specified, use paragraph-level search
+        # even if --paragraphs flag is not set, to properly filter by
+        # paragraph number/range
+        args.paragraphs = True
+        results = search_paragraphs(conn, args.query, args)
+    elif args.paragraphs:
         results = search_paragraphs(conn, args.query, args)
     else:
         results = search_articles(conn, args.query, args)
