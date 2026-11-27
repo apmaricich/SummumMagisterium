@@ -1,85 +1,88 @@
 {
+  "reminders" : [
+
+  ],
   "tasks" : [
     {
+      "completedDate" : 1795804564.9595251,
+      "title" : "Acquire and inspect Catechism source text",
+      "id" : 1,
+      "createdDate" : 1795803692.7690768,
+      "description" : "Download USCCB text version from Internet Archive and store in Original_Texts\/. Inspect structure, quality, and paragraph numbering scheme for parser design.",
+      "updatedDate" : 1795803719.395319,
       "tags" : [
         "#mvp",
         "#working"
       ],
-      "updatedDate" : 1795803719.395319,
-      "createdDate" : 1795803692.7690768,
-      "id" : 1,
-      "completed" : true,
-      "description" : "Download USCCB text version from Internet Archive and store in Original_Texts\/. Inspect structure, quality, and paragraph numbering scheme for parser design.",
-      "completedDate" : 1795804564.9595251,
-      "title" : "Acquire and inspect Catechism source text"
+      "completed" : true
     },
     {
-      "completed" : true,
-      "createdDate" : 1795803701.43085,
-      "completedDate" : 1795805428.7394109,
+      "id" : 2,
       "updatedDate" : 1795804567.7064791,
       "title" : "Build Catechism text parser",
-      "id" : 2,
-      "description" : "Create parse_catechism.py that converts source text into structured article files. Each file should represent one Catechism article containing multiple numbered paragraphs. Embed metadata headers (PART, SECTION, CHAPTER, ARTICLE, PARAGRAPH_START, PARAGRAPH_END). Output files follow naming convention: Part{n}\/Article{n}-{paragraph_range}.txt",
       "tags" : [
         "#mvp",
         "#working"
-      ]
+      ],
+      "completed" : true,
+      "description" : "Create parse_catechism.py that converts source text into structured article files. Each file should represent one Catechism article containing multiple numbered paragraphs. Embed metadata headers (PART, SECTION, CHAPTER, ARTICLE, PARAGRAPH_START, PARAGRAPH_END). Output files follow naming convention: Part{n}\/Article{n}-{paragraph_range}.txt",
+      "completedDate" : 1795805428.7394109,
+      "createdDate" : 1795803701.43085
     },
     {
       "title" : "Build SQLite FTS5 index system",
       "id" : 3,
+      "updatedDate" : 1795805432.0194139,
+      "completed" : true,
       "tags" : [
         "#mvp",
         "#working"
       ],
       "createdDate" : 1795803701.4367809,
       "description" : "Create build_index.py that indexes all parsed article files into summum_index.db. Schema should include: articles table (metadata), article_content table (full text), article_fts (FTS5 virtual table), paragraphs table (individual paragraph-level search), paragraph_fts (FTS5 virtual table for paragraphs). Support both article-level and paragraph-level search.",
-      "completed" : false,
-      "updatedDate" : 1795805432.0194139
+      "completedDate" : 1795805569.0162959
     },
     {
       "createdDate" : 1795803712.342428,
-      "completed" : false,
       "id" : 4,
-      "tags" : [
-        "#mvp"
-      ],
-      "description" : "Create search_summum.py with interface: python3 search_summum.py <query> [options]. Support filters: --part, --section, --chapter, --article, --paragraph, --range. Use FTS5 MATCH queries with NEAR proximity for multi-word searches. Show results with relevance ranking, metadata (paragraph numbers, article title, chapter), and snippet highlights.",
-      "title" : "Build command-line search tool"
-    },
-    {
-      "title" : "Write repository documentation",
-      "createdDate" : 1795803712.348999,
+      "updatedDate" : 1795805571.6671979,
+      "title" : "Build command-line search tool",
       "completed" : false,
-      "id" : 5,
-      "description" : "Create README.md (usage, structure, search syntax) and AGENTS.md (AI agent integration guidance, search tips, database access). Model after SummaOrdo documentation but adapted for Catechism structure.",
+      "description" : "Create search_summum.py with interface: python3 search_summum.py <query> [options]. Support filters: --part, --section, --chapter, --article, --paragraph, --range. Use FTS5 MATCH queries with NEAR proximity for multi-word searches. Show results with relevance ranking, metadata (paragraph numbers, article title, chapter), and snippet highlights.",
       "tags" : [
-        "#mvp"
+        "#mvp",
+        "#working"
       ]
     },
     {
-      "createdDate" : 1795803712.354013,
-      "id" : 6,
-      "title" : "Build and test complete index",
-      "description" : "Run full pipeline: parse source text, build index, validate all 2,865 paragraphs are captured. Test search functionality across the hierarchy. Verify FTS5 indexing quality with sample queries.",
+      "id" : 5,
+      "title" : "Write repository documentation",
+      "createdDate" : 1795803712.348999,
       "tags" : [
         "#mvp"
       ],
-      "completed" : false
+      "completed" : false,
+      "description" : "Create README.md (usage, structure, search syntax) and AGENTS.md (AI agent integration guidance, search tips, database access). Model after SummaOrdo documentation but adapted for Catechism structure."
+    },
+    {
+      "tags" : [
+        "#mvp"
+      ],
+      "createdDate" : 1795803712.354013,
+      "completed" : false,
+      "id" : 6,
+      "title" : "Build and test complete index",
+      "description" : "Run full pipeline: parse source text, build index, validate all 2,865 paragraphs are captured. Test search functionality across the hierarchy. Verify FTS5 indexing quality with sample queries."
     }
   ],
   "config" : {
     "tagDisplayLimit" : 0,
+    "showCompleted" : "false",
     "sort" : "completed",
     "lists" : [
       "backlogTags",
       "pinTags",
       "command"
-    ],
-    "showCompleted" : "false"
-  },
-  "reminders" : [
-
-  ]
+    ]
+  }
 }
