@@ -1,0 +1,72 @@
+# OS files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+
+# Editor files
+*.swp
+*.swo
+*.swn
+*.swo*
+*~
+.idea/
+.vscode/
+*.sublime-*
+
+# Build artifacts
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+build/
+dist/
+target/
+out/
+bin/
+
+# Dependency directories
+node_modules/
+vendor/
+.bundler/
+gems/
+
+# Logs
+*.log
+logs/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Secrets and credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.der
+secrets/
+credentials/
+
+# Temp files
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# Go
+*.test
+coverage.out
+
+# Python
+*.pyc
+__pycache__/
+*.egg-info/
+*.egg
+dist-info/
+
+# dashboard
+dashboard.yaml
