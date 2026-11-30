@@ -150,6 +150,75 @@ def build_fts_query(query):
     return " AND ".join(words)
 
 
+
+def escape_like_pattern(pattern):
+    """Escape LIKE wildcards (%, _) and the escape char (backslash) so the pattern matches literally."""
+    return pattern.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def build_filters(args, mode):
+    """
+    Build the shared WHERE/AND filter clauses for article- or paragraph-level search.
+
+    Args:
+        args: parsed CLI arguments (paragraph, para_range, part, section, chapter, article)
+        mode: "article" for article-level search, "paragraph" for paragraph-level search
+
+    Returns:
+        (sql_fragment, params) tuple, or None if args.para_range is invalid
+        (error message already printed to stdout, matching prior behavior).
+    """
+    parts = []
+    params = []
+
+    if args.paragraph:
+        if mode == "article":
+            parts.append(" AND a.paragraph_start <= ? AND a.paragraph_end >= ?")
+            params.extend([args.paragraph, args.paragraph])
+        else:
+            parts.append(" AND p.paragraph_num = ?")
+            params.append(args.paragraph)
+
+    if args.para_range:
+        try:
+            start, end = args.para_range.split("-", 1)
+            start = int(start.strip())
+            end = int(end.strip())
+        except ValueError:
+            print(f"Error: invalid range: {args.para_range}")
+            return None
+        if mode == "article":
+            parts.append(" AND a.paragraph_start <= ? AND a.paragraph_end >= ?")
+            params.extend([end, start])
+        else:
+            parts.append(" AND p.paragraph_num >= ? AND p.paragraph_num <= ?")
+            params.extend([start, end])
+
+    if args.part:
+        normalized = normalize_part(args.part)
+        if normalized:
+            parts.append(" AND a.part = ?")
+            params.append(normalized)
+
+    if args.section:
+        section_pattern = normalize_apostrophes(args.section).strip()
+        # Normalize database values using REPLACE to handle Unicode apostrophes
+        parts.append(" AND LOWER(REPLACE(a.section, '\u2019', \"'\")) LIKE ? ESCAPE '\\'")
+        params.append(f"%{escape_like_pattern(section_pattern.lower())}%")
+
+    if args.chapter:
+        chapter_pattern = normalize_apostrophes(args.chapter).strip()
+        parts.append(" AND LOWER(a.chapter) LIKE ? ESCAPE '\\'")
+        params.append(f"%{escape_like_pattern(chapter_pattern.lower())}%")
+
+    if args.article:
+        article_pattern = normalize_apostrophes(args.article).strip()
+        parts.append(" AND LOWER(a.article) LIKE ? ESCAPE '\\'")
+        params.append(f"%{escape_like_pattern(article_pattern.lower())}%")
+
+    return "".join(parts), params
+
+
 def connect_db(db_path):
     if not os.path.exists(db_path):
         print(f"Error: database file not found: {db_path}")
@@ -182,43 +251,11 @@ def search_articles(conn, query, args):
     """
     params = [fts_query]
 
-    if args.paragraph:
-        sql += " AND a.paragraph_start <= ? AND a.paragraph_end >= ?"
-        params.extend([args.paragraph, args.paragraph])
-
-    if args.para_range:
-        try:
-            start, end = args.para_range.split("-", 1)
-            start = int(start.strip())
-            end = int(end.strip())
-            sql += " AND a.paragraph_start <= ? AND a.paragraph_end >= ?"
-            params.extend([end, start])
-        except ValueError:
-            print(f"Error: invalid range: {args.para_range}")
-            return []
-
-    if args.part:
-        normalized = normalize_part(args.part)
-        if normalized:
-            sql += " AND a.part = ?"
-            params.append(normalized)
-
-    if args.section:
-        # Normalize apostrophes in user input for case-insensitive matching
-        section_pattern = normalize_apostrophes(args.section).strip()
-        # Normalize database values using REPLACE to handle Unicode apostrophes
-        sql += " AND LOWER(REPLACE(a.section, '\u2019', \"'\")) LIKE ?"
-        params.append(f"%{section_pattern.lower()}%")
-
-    if args.chapter:
-        chapter_pattern = normalize_apostrophes(args.chapter).strip()
-        sql += " AND LOWER(a.chapter) LIKE ?"
-        params.append(f"%{chapter_pattern.lower()}%")
-
-    if args.article:
-        article_pattern = normalize_apostrophes(args.article).strip()
-        sql += " AND LOWER(a.article) LIKE ?"
-        params.append(f"%{article_pattern.lower()}%")
+    filters = build_filters(args, "article")
+    if filters is None:
+        return []
+    sql += filters[0]
+    params.extend(filters[1])
 
     sql += " ORDER BY article_fts.rank ASC LIMIT ?"
     params.append(args.limit)
@@ -250,43 +287,11 @@ def search_paragraphs(conn, query, args):
     """
     params = [fts_query]
 
-    if args.paragraph:
-        sql += " AND p.paragraph_num = ?"
-        params.append(args.paragraph)
-
-    if args.para_range:
-        try:
-            start, end = args.para_range.split("-", 1)
-            start = int(start.strip())
-            end = int(end.strip())
-            sql += " AND p.paragraph_num >= ? AND p.paragraph_num <= ?"
-            params.extend([start, end])
-        except ValueError:
-            print(f"Error: invalid range: {args.para_range}")
-            return []
-
-    if args.part:
-        normalized = normalize_part(args.part)
-        if normalized:
-            sql += " AND a.part = ?"
-            params.append(normalized)
-
-    if args.section:
-        # Normalize apostrophes in user input for case-insensitive matching
-        section_pattern = normalize_apostrophes(args.section).strip()
-        # Normalize database values using REPLACE to handle Unicode apostrophes
-        sql += " AND LOWER(REPLACE(a.section, '\u2019', \"'\")) LIKE ?"
-        params.append(f"%{section_pattern.lower()}%")
-
-    if args.chapter:
-        chapter_pattern = normalize_apostrophes(args.chapter).strip()
-        sql += " AND LOWER(a.chapter) LIKE ?"
-        params.append(f"%{chapter_pattern.lower()}%")
-
-    if args.article:
-        article_pattern = normalize_apostrophes(args.article).strip()
-        sql += " AND LOWER(a.article) LIKE ?"
-        params.append(f"%{article_pattern.lower()}%")
+    filters = build_filters(args, "paragraph")
+    if filters is None:
+        return []
+    sql += filters[0]
+    params.extend(filters[1])
 
     sql += " ORDER BY paragraph_fts.rank ASC LIMIT ?"
     params.append(args.limit)
