@@ -2,7 +2,7 @@
 """
 Search the Catechism index using SQLite FTS5.
 
-Interface: python3 search_summum.py [query] [options]
+Interface: python3 search_ccc.py [query] [options]
 
 Options:
   -d, --database PATH   Path to SQLite index (default: catechism.db)
@@ -87,12 +87,12 @@ def parse_args():
   FTS5 operators:   AND, OR, NOT, prefix *
 
 Examples:
-  search_summum.py virtue
-  search_summum.py "intellectual soul"
-  search_summum.py grace AND baptism
-  search_summum.py faith --part One
-  search_summum.py love --paragraphs --limit 5
-  search_summum.py --show 1999""",
+  search_ccc.py virtue
+  search_ccc.py "intellectual soul"
+  search_ccc.py grace AND baptism
+  search_ccc.py faith --part One
+  search_ccc.py love --paragraphs --limit 5
+  search_ccc.py --show 1999""",
     )
     parser.add_argument("query", nargs="?", default=None, help="Search query")
     parser.add_argument("--show", type=int, metavar="NUM", help="Display full text of paragraph NUM (no search query needed)")
