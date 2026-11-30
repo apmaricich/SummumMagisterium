@@ -1,265 +1,268 @@
 {
-  "reminders" : [
-
-  ],
   "tasks" : [
     {
-      "tags" : [
-        "#mvp",
-        "#working"
-      ],
-      "title" : "Acquire and inspect Catechism source text",
-      "description" : "Download USCCB text version from Internet Archive and store in Original_Texts\/. Inspect structure, quality, and paragraph numbering scheme for parser design.",
-      "id" : 1,
-      "completed" : true,
       "updatedDate" : 1795803719.395319,
-      "completedDate" : 1795804564.9595251,
-      "createdDate" : 1795803692.7690768
-    },
-    {
-      "id" : 2,
-      "title" : "Build Catechism text parser",
       "tags" : [
         "#mvp",
         "#working"
       ],
       "completed" : true,
-      "completedDate" : 1795805428.7394109,
-      "createdDate" : 1795803701.43085,
+      "description" : "Download USCCB text version from Internet Archive and store in Original_Texts\/. Inspect structure, quality, and paragraph numbering scheme for parser design.",
+      "title" : "Acquire and inspect Catechism source text",
+      "createdDate" : 1795803692.7690768,
+      "id" : 1,
+      "completedDate" : 1795804564.9595251
+    },
+    {
       "description" : "Create parse_catechism.py that converts source text into structured article files. Each file should represent one Catechism article containing multiple numbered paragraphs. Embed metadata headers (PART, SECTION, CHAPTER, ARTICLE, PARAGRAPH_START, PARAGRAPH_END). Output files follow naming convention: Part{n}\/Article{n}-{paragraph_range}.txt",
-      "updatedDate" : 1795804567.7064791
-    },
-    {
+      "completed" : true,
       "tags" : [
         "#mvp",
         "#working"
       ],
-      "updatedDate" : 1795805432.0194139,
+      "id" : 2,
+      "createdDate" : 1795803701.43085,
+      "updatedDate" : 1795804567.7064791,
+      "completedDate" : 1795805428.7394109,
+      "title" : "Build Catechism text parser"
+    },
+    {
       "description" : "Create build_index.py that indexes all parsed article files into summum_index.db. Schema should include: articles table (metadata), article_content table (full text), article_fts (FTS5 virtual table), paragraphs table (individual paragraph-level search), paragraph_fts (FTS5 virtual table for paragraphs). Support both article-level and paragraph-level search.",
-      "createdDate" : 1795803701.4367809,
+      "tags" : [
+        "#mvp",
+        "#working"
+      ],
+      "title" : "Build SQLite FTS5 index system",
+      "updatedDate" : 1795805432.0194139,
       "id" : 3,
+      "createdDate" : 1795803701.4367809,
       "completedDate" : 1795805569.0162959,
-      "completed" : true,
-      "title" : "Build SQLite FTS5 index system"
+      "completed" : true
     },
     {
       "completedDate" : 1795806229.8800879,
+      "updatedDate" : 1795805571.6671979,
+      "completed" : true,
       "tags" : [
         "#mvp",
         "#working"
       ],
-      "id" : 4,
+      "createdDate" : 1795803712.342428,
       "description" : "Create search_summum.py with interface: python3 search_summum.py <query> [options]. Support filters: --part, --section, --chapter, --article, --paragraph, --range. Use FTS5 MATCH queries with NEAR proximity for multi-word searches. Show results with relevance ranking, metadata (paragraph numbers, article title, chapter), and snippet highlights.",
-      "title" : "Build command-line search tool",
-      "completed" : true,
-      "updatedDate" : 1795805571.6671979,
-      "createdDate" : 1795803712.342428
+      "id" : 4,
+      "title" : "Build command-line search tool"
     },
     {
-      "completedDate" : 1795806456.753366,
-      "description" : "Create README.md (usage, structure, search syntax) and AGENTS.md (AI agent integration guidance, search tips, database access). Model after SummaOrdo documentation but adapted for Catechism structure.",
+      "createdDate" : 1795803712.348999,
       "tags" : [
         "#mvp",
         "#working"
       ],
       "updatedDate" : 1795806232.4917941,
-      "id" : 5,
+      "description" : "Create README.md (usage, structure, search syntax) and AGENTS.md (AI agent integration guidance, search tips, database access). Model after SummaOrdo documentation but adapted for Catechism structure.",
       "title" : "Write repository documentation",
-      "createdDate" : 1795803712.348999,
-      "completed" : true
+      "completed" : true,
+      "id" : 5,
+      "completedDate" : 1795806456.753366
     },
     {
-      "description" : "Run full pipeline: parse source text, build index, validate all 2,865 paragraphs are captured. Test search functionality across the hierarchy. Verify FTS5 indexing quality with sample queries.",
-      "createdDate" : 1795803712.354013,
       "tags" : [
         "#mvp",
         "#working"
       ],
-      "completedDate" : 1795808511.163348,
-      "updatedDate" : 1795806459.5185099,
-      "completed" : true,
       "id" : 6,
-      "title" : "Build and test complete index"
+      "title" : "Build and test complete index",
+      "description" : "Run full pipeline: parse source text, build index, validate all 2,865 paragraphs are captured. Test search functionality across the hierarchy. Verify FTS5 indexing quality with sample queries.",
+      "updatedDate" : 1795806459.5185099,
+      "createdDate" : 1795803712.354013,
+      "completed" : true,
+      "completedDate" : 1795808511.163348
     },
     {
-      "title" : "Fix --paragraph filter",
-      "completedDate" : 1795809234.1854692,
-      "tags" : [
-        "#bugfix",
-        "#search",
-        "#working"
-      ],
-      "completed" : true,
       "updatedDate" : 1795809157.4658699,
-      "createdDate" : 1795809152.6277709,
-      "description" : "The --paragraph filter returns articles instead of narrowing to the specific paragraph. search_ccc.py 'grace' --paragraph 1999 should return only paragraph 1999 if it contains 'grace', not 20 articles. Fix the filter logic to properly constrain results to the specified paragraph number.",
-      "id" : 7
-    },
-    {
-      "completed" : true,
-      "createdDate" : 1795809152.634187,
+      "id" : 7,
       "tags" : [
         "#bugfix",
         "#search",
         "#working"
       ],
-      "title" : "Fix --range filter",
-      "updatedDate" : 1795809237.4194989,
-      "completedDate" : 1795809575.916394,
-      "id" : 8,
-      "description" : "The --range filter is being ignored. search_ccc.py 'eternal life' --range '1000-1100' returns results spanning the entire catechism. Fix the filter logic to properly constrain results to the specified paragraph range."
+      "createdDate" : 1795809152.6277709,
+      "completedDate" : 1795809234.1854692,
+      "title" : "Fix --paragraph filter",
+      "description" : "The --paragraph filter returns articles instead of narrowing to the specific paragraph. search_ccc.py 'grace' --paragraph 1999 should return only paragraph 1999 if it contains 'grace', not 20 articles. Fix the filter logic to properly constrain results to the specified paragraph number.",
+      "completed" : true
     },
     {
-      "description" : "The --section filter is inconsistent - works for some sections but not others. Likely a case-sensitivity or exact-matching issue. Make section filtering case-insensitive and add fuzzy matching for better usability.",
-      "completed" : true,
-      "title" : "Fix --section filter consistency",
-      "updatedDate" : 1795809579.037982,
-      "createdDate" : 1795809152.640655,
-      "id" : 9,
-      "completedDate" : 1795810068.1615429,
+      "updatedDate" : 1795809237.4194989,
       "tags" : [
         "#bugfix",
         "#search",
         "#working"
-      ]
+      ],
+      "completedDate" : 1795809575.916394,
+      "completed" : true,
+      "id" : 8,
+      "description" : "The --range filter is being ignored. search_ccc.py 'eternal life' --range '1000-1100' returns results spanning the entire catechism. Fix the filter logic to properly constrain results to the specified paragraph range.",
+      "createdDate" : 1795809152.634187,
+      "title" : "Fix --range filter"
     },
     {
-      "description" : "Add a --show NUM option to display a specific paragraph by number (e.g., search_ccc.py --show 1999). This should return the full text of the specified paragraph without requiring a search query.",
-      "createdDate" : 1795809152.6466908,
-      "updatedDate" : 1795810070.663398,
+      "title" : "Fix --section filter consistency",
       "completed" : true,
-      "title" : "Add --show option",
+      "createdDate" : 1795809152.640655,
+      "description" : "The --section filter is inconsistent - works for some sections but not others. Likely a case-sensitivity or exact-matching issue. Make section filtering case-insensitive and add fuzzy matching for better usability.",
+      "completedDate" : 1795810068.1615429,
+      "id" : 9,
+      "tags" : [
+        "#bugfix",
+        "#search",
+        "#working"
+      ],
+      "updatedDate" : 1795809579.037982
+    },
+    {
+      "completedDate" : 1795810352.425281,
+      "description" : "Add a --show NUM option to display a specific paragraph by number (e.g., search_ccc.py --show 1999). This should return the full text of the specified paragraph without requiring a search query.",
+      "id" : 10,
+      "updatedDate" : 1795810070.663398,
       "tags" : [
         "#feature",
         "#search",
         "#working"
       ],
-      "completedDate" : 1795810352.425281,
-      "id" : 10
+      "createdDate" : 1795809152.6466908,
+      "title" : "Add --show option",
+      "completed" : true
     },
     {
+      "completed" : true,
+      "description" : "Parser\/indexer drops ~2,000 paragraphs (735 indexed vs 2,865 expected). Make parser validate in-sequence paragraph numbers per article, log dropped ranges, and re-run.",
+      "updatedDate" : 1796063634.675879,
+      "id" : 11,
+      "createdDate" : 1796063573.8687339,
       "tags" : [
         "#bug",
         "#working"
       ],
-      "completedDate" : 1796069188.4812322,
-      "id" : 11,
-      "completed" : true,
       "title" : "Fix paragraph-loss bug in parser\/indexer",
-      "updatedDate" : 1796063634.675879,
-      "createdDate" : 1796063573.8687339,
-      "description" : "Parser\/indexer drops ~2,000 paragraphs (735 indexed vs 2,865 expected). Make parser validate in-sequence paragraph numbers per article, log dropped ranges, and re-run."
+      "completedDate" : 1796069188.4812322
     },
     {
-      "createdDate" : 1796063573.875957,
-      "completed" : false,
-      "description" : "Re-run pipeline and either commit rebuilt index or remove it from git and build in CI. Currently a 5.8MB binary tracked in repo.",
+      "title" : "Rebuild catechism.db and commit\/gitignore decision",
+      "completed" : true,
       "id" : 12,
+      "createdDate" : 1796063573.875957,
       "tags" : [
         "#feature"
       ],
-      "title" : "Rebuild catechism.db and commit\/gitignore decision"
+      "description" : "Re-run pipeline and either commit rebuilt index or remove it from git and build in CI. Currently a 5.8MB binary tracked in repo.",
+      "completedDate" : 1796069674.9521379
     },
     {
-      "title" : "Update test_index.py expectations and add parser unit tests",
-      "tags" : [
-        "#bug"
-      ],
       "id" : 13,
-      "createdDate" : 1796063573.8815799,
       "completed" : false,
-      "description" : "EXPECTED_ARTICLES\/EXPECTED_PARAGRAPHS lock in broken numbers (76\/735). Set correct expectations and add parser unit tests with fixtures."
+      "updatedDate" : 1796069582.214134,
+      "description" : "EXPECTED_ARTICLES\/EXPECTED_PARAGRAPHS lock in broken numbers (76\/735). Set correct expectations and add parser unit tests with fixtures.",
+      "createdDate" : 1796063573.8815799,
+      "tags" : [
+        "#bug",
+        "#working"
+      ],
+      "title" : "Update test_index.py expectations and add parser unit tests"
     },
     {
-      "id" : 14,
+      "description" : "search_articles and search_paragraphs duplicate ~40 lines; factor shared filter builder. Escape LIKE wildcards in section\/chapter\/article patterns.",
       "completed" : false,
       "tags" : [
         "#bug"
       ],
-      "createdDate" : 1796063573.887255,
+      "id" : 14,
       "title" : "De-duplicate search_ccc.py filter logic",
-      "description" : "search_articles and search_paragraphs duplicate ~40 lines; factor shared filter builder. Escape LIKE wildcards in section\/chapter\/article patterns."
+      "createdDate" : 1796063573.887255
     },
     {
-      "createdDate" : 1796063573.8923941,
-      "id" : 15,
       "tags" : [
         "#documentation"
       ],
-      "title" : "Purge stale naming",
+      "completed" : false,
       "description" : "purge search_summum.py \/ summum_index.db references in docs, docstrings, tasks.json. Single source of truth for CLI name.",
-      "completed" : false
+      "createdDate" : 1796063573.8923941,
+      "title" : "Purge stale naming",
+      "id" : 15
     },
     {
       "title" : "Remove non-repo artifacts and tidy .gitignore",
       "id" : 16,
+      "completed" : false,
       "tags" : [
         "#backlog"
       ],
-      "completed" : false,
       "createdDate" : 1796063573.8972249,
       "description" : "dashboard.yaml, tasks.json, Original_Texts\/catechism_preprocessed.txt (derived) should not be tracked. dashboard.yaml is personal; remove from repo."
     },
     {
-      "createdDate" : 1796063573.9018011,
-      "id" : 17,
-      "description" : "Declare project metadata\/[project.scripts], pytest config, and a build+test workflow.",
       "completed" : false,
+      "createdDate" : 1796063573.9018011,
+      "description" : "Declare project metadata\/[project.scripts], pytest config, and a build+test workflow.",
+      "title" : "Add pyproject.toml, pytest config and CI",
       "tags" : [
         "#feature"
       ],
-      "title" : "Add pyproject.toml, pytest config and CI"
+      "id" : 17
     },
     {
-      "completed" : false,
-      "id" : 18,
-      "createdDate" : 1796063573.9065809,
       "title" : "Refactor parse_catechism.py into testable units",
+      "createdDate" : 1796063573.9065809,
+      "completed" : false,
       "description" : "Split monolithic loop into parse_lines() -> list[Article] with typed dataclasses; thin main() writes files.",
       "tags" : [
         "#feature"
+      ],
+      "id" : 18
+    },
+    {
+      "completed" : false,
+      "title" : "Fail explicitly on --show\/invalid --range",
+      "description" : "search_ccc.py prints errors and exits 0 for missing paragraphs and invalid ranges; return non-zero exit codes.",
+      "id" : 19,
+      "createdDate" : 1796063573.911068,
+      "tags" : [
+        "#bug"
       ]
     },
     {
       "completed" : false,
-      "id" : 19,
-      "tags" : [
-        "#bug"
-      ],
-      "createdDate" : 1796063573.911068,
-      "description" : "search_ccc.py prints errors and exits 0 for missing paragraphs and invalid ranges; return non-zero exit codes.",
-      "title" : "Fail explicitly on --show\/invalid --range"
-    },
-    {
+      "title" : "Sync README\/AGENTS.md with actual state",
       "createdDate" : 1796063573.915096,
-      "id" : 20,
-      "description" : "README\/AGENTS claim 95 articles\/2,865 paragraphs; actual DB is 76\/735. Document verified counts and current layout.",
-      "completed" : false,
       "tags" : [
         "#documentation"
       ],
-      "title" : "Sync README\/AGENTS.md with actual state"
+      "description" : "README\/AGENTS claim 95 articles\/2,865 paragraphs; actual DB is 76\/735. Document verified counts and current layout.",
+      "id" : 20
     },
     {
+      "createdDate" : 1796065129.4025631,
+      "completedDate" : 1796069188.488153,
+      "id" : 21,
       "tags" : [
         "#documentation"
       ],
       "description" : "Write a markdown doc explaining the parsing logic as implemented after task #11 is fixed: footnote\/paragraph detection, sequence validation, metadata parsing, file naming. Depends on #11 landing.",
-      "id" : 21,
       "completed" : true,
-      "completedDate" : 1796069188.488153,
-      "createdDate" : 1796065129.4025631,
       "title" : "Document parsing logic in markdown"
     }
   ],
   "config" : {
+    "sort" : "completed",
     "lists" : [
       "backlogTags",
       "pinTags",
       "command"
     ],
     "showCompleted" : "false",
-    "sort" : "completed",
     "tagDisplayLimit" : 0
-  }
+  },
+  "reminders" : [
+
+  ]
 }

@@ -24,8 +24,8 @@ import subprocess
 import sys
 
 DB_FILE = "catechism.db"
-EXPECTED_ARTICLES = 76
-EXPECTED_PARAGRAPHS = 735
+EXPECTED_ARTICLES = 97
+EXPECTED_PARAGRAPHS = 2865
 
 # Test counters
 tests_passed = 0
@@ -122,7 +122,7 @@ test(f"Paragraph range covers full Catechism (1-2865)",
 cur = conn.execute("SELECT DISTINCT part FROM articles ORDER BY part")
 parts = [row["part"] for row in cur.fetchall()]
 test("All four parts are indexed",
-     len(parts) == 4,
+     all(p in parts for p in ["One", "Two", "Three", "Four"]),
      f"Parts found: {parts}")
 
 conn.close()
