@@ -1,22 +1,24 @@
 # Summum Magisterium
 
-This repository contains the complete Catechism of the Catholic Church (USCCB edition), organized into 95 article-level text files for efficient querying and analysis by AI systems.
+This repository contains the complete Catechism of the Catholic Church (USCCB edition), organized into 97 article-level text files (1 Prologue + 96 articles across four parts) for efficient querying and analysis by AI systems.
 
 > I believe in one God, the Father Almighty, Creator of heaven and earth, of all things visible and invisible. And in one Lord, Jesus Christ, the Son of God, the Only-Begotten, born of the Father before all ages.
 
 ## Structure
 
-The Catechism is organized into four parts:
+The Catechism is organized into a Prologue followed by four parts:
 
-1. **Part One** - The Profession of Faith
-2. **Part Two** - The Celebration of the Christian Mystery (Sacraments)
-3. **Part Three** - Life in Christ (Morals)
-4. **Part Four** - Christian Prayer
+- **Prologue** - The Life of Man (paragraphs 1-25)
+- **Part One** - The Profession of Faith
+- **Part Two** - The Celebration of the Christian Mystery (Sacraments)
+- **Part Three** - Life in Christ (Morals)
+- **Part Four** - Christian Prayer
 
 ## File Organization
 
 Each article is contained in its own file organized in subdirectories by part:
 
+- `Prologue/` - The Life of Man (paragraphs 1-25)
 - `Part_One/` - The Profession of Faith
 - `Part_Two/` - The Celebration of the Christian Mystery
 - `Part_Three/` - Life in Christ
@@ -26,18 +28,19 @@ Files follow the naming convention:
 `Article{n}-{para_start}-{para_end}.txt`
 
 For example:
-- `Part_One/Article1-1-11.txt`
-- `Part_Two/Article2-12-29.txt`
-- `Part_Three/Article50-100-200.txt`
+- `Prologue/Article0-1-25.txt`
+- `Part_One/Article1-51-73.txt`
+- `Part_Two/Article2-1113-1134.txt`
+- `Part_Three/Article1-1701-1715.txt`
 
 Each file contains embedded metadata headers:
 ```
-PART: One
-SECTION: The Creed
-CHAPTER: I Believe in God the Father Almighty
-ARTICLE: Man's Capacity for God
+PART: Prologue
+SECTION: 
+CHAPTER: 
+ARTICLE: PROLOGUE
 PARAGRAPH_START: 1
-PARAGRAPH_END: 11
+PARAGRAPH_END: 25
 ```
 
 ## Usage for AI Analysis
@@ -57,13 +60,47 @@ All content is from the USCCB edition of the Catechism of the Catholic Church, p
 
 A full-text search index is provided for efficient querying of the Catechism.
 
+### Pipeline
+
+The repository is built through a four-stage pipeline (see `docs/parsing-logic.md` for details):
+
+```bash
+python3 preprocess_text.py   # normalize line endings/whitespace -> Original_Texts/catechism_preprocessed.txt
+python3 parse_catechism.py   # source text -> Article*.txt files (Prologue/ + Part_One..Part_Four)
+python3 build_index.py       # article files -> catechism.db (SQLite FTS5)
+python3 test_index.py        # verify the index (completeness, schema, FTS, CLI)
+```
+
+Notes:
+
+- `catechism.db` is **tracked in git** deliberately: it is the pre-built index consumers and agents rely on without recompiling. Do not recompile it unless explicitly instructed.
+- `Original_Texts/catechism_preprocessed.txt` and `tasks.json` are **untracked** (gitignored) — they are derived/local artifacts, not source.
+- Tests are the source of truth for the pipeline's correctness; `test_index.py` checks completeness (97 articles / 2,865 paragraphs, min=1, max=2865) directly against the database.
+
 ### Building the Index
 
 ```bash
 python3 build_index.py
 ```
 
-This creates `catechism.db`, a SQLite database with FTS5 (full-text search) capabilities. The index contains all 95 articles with their metadata (part, section, chapter, article, paragraph range) and 2,865 individual paragraphs for granular search.
+This creates `catechism.db`, a SQLite database with FTS5 (full-text search) capabilities. The index contains all 97 articles with their metadata (part, section, chapter, article, paragraph range) and 2,865 individual paragraphs for granular search.
+
+### Exit Codes
+
+`search_ccc.py` uses three exit codes:
+
+| Code | Meaning | Examples |
+|------|---------|----------|
+| `0` | Success (search ran, or `--show` found the paragraph) | `python3 search_ccc.py virtue` |
+| `1` | Operational error | Missing database (`-d PATH` nonexistent); `--show NUM` where the paragraph does not exist |
+| `2` | Usage error | Missing query; invalid `--range` (e.g. `--range bogus`) |
+
+### Showing a Paragraph
+
+```bash
+# Display the full text of a specific paragraph (no query needed)
+python3 search_ccc.py --show 1999
+```
 
 ### Searching the Index
 
@@ -71,8 +108,8 @@ This creates `catechism.db`, a SQLite database with FTS5 (full-text search) capa
 # Basic keyword search
 python3 search_ccc.py virtue
 
-# Phrase search (exact match)
-python3 search_ccc.py "beatific vision"
+# Quoted phrase -- literal double quotes are preserved and treated as an exact phrase
+python3 search_ccc.py '"beatific vision"'
 
 # Boolean search
 python3 search_ccc.py "faith AND hope"
@@ -110,6 +147,7 @@ python3 search_ccc.py commandments --paths
 | `-l, --limit N` | Maximum number of results (default: 20) |
 | `--paths` | Show file paths instead of scores |
 | `--paragraphs` | Search at paragraph level instead of article level |
+| `--show NUM` | Display the full text of paragraph NUM (no query required) |
 
 ### Part Aliases
 
@@ -123,11 +161,12 @@ The `--part` option accepts several formats:
 
 The search uses SQLite's FTS5 engine, which supports:
 
-- **Single keywords**: `grace`
-- **Phrase search**: `"beatific vision"` (must match exact phrase)
-- **Boolean operators**: `AND`, `OR`, `NOT`
+- **Single keywords**: `grace` (direct term match)
+- **Multi-word queries**: `beatific vision` (AND semantics -- each word must appear)
+- **Quoted phrases**: `'"beatific vision"'` (exact phrase match -- the literal quotes are preserved and passed to FTS5)
+- **Boolean operators**: `AND`, `OR`, `NOT` (queries containing them are passed through to FTS5 unchanged, e.g. `faith AND grace`)
 - **Wildcard**: `*` (e.g., `faith*` matches faith, faithful, faithfulness)
-- **NEAR proximity**: `vision NEAR(4) god` (within 4 words)
+- **NEAR proximity**: only meaningful inside a query that passes through to FTS5 via `AND`/`OR`/`NOT`, e.g. `faith AND vision NEAR(4) god`; a standalone `vision NEAR(4) god` is split into words and ANDed, so it is NOT a NEAR proximity search
 
 ### Programmatic Search
 
@@ -137,20 +176,27 @@ You can also search programmatically using Python:
 import sqlite3
 
 conn = sqlite3.connect('catechism.db')
+conn.row_factory = sqlite3.Row
 cur = conn.cursor()
 
-# Search for articles about virtue
-cur.execute("SELECT rowid, content FROM article_fts WHERE article_fts MATCH 'virtue' ORDER BY bm25(article_fts) LIMIT 10")
+# Search for articles about virtue and read their metadata
+cur.execute("""
+    SELECT a.id, a.file_path, a.part, a.section, a.chapter, a.article,
+           a.paragraph_start, a.paragraph_end
+    FROM article_fts
+    JOIN article_content ac ON ac.id = article_fts.rowid
+    JOIN articles a ON a.id = ac.article_id
+    WHERE article_fts MATCH 'virtue'
+    ORDER BY bm25(article_fts) LIMIT 10
+""")
 for row in cur.fetchall():
-    rowid, content = row
-    # Parse metadata from content
-    if content.startswith('PART:'):
-        print(f"Found article (rowid={rowid})")
-        # ... extract metadata and display
+    print(row['article'], row['paragraph_start'], '-', row['paragraph_end'])
 
 conn.close()
 ```
 
+The database schema (`articles`, `article_content`, `article_fts`, `paragraphs`, `paragraph_fts`) is described in `AGENTS.md` and `docs/parsing-logic.md`.
+
 ## Repository Status
 
-This repository contains 95 individual article files, covering all articles in the Catechism of the Catholic Church (Parts One through Four). The full-text search index contains all 2,865 paragraphs for granular querying.
+This repository contains 97 individual article files (1 Prologue + 96 articles in Parts One through Four). The full-text search index contains all 2,865 paragraphs for granular querying.

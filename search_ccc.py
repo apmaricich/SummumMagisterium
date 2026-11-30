@@ -87,9 +87,12 @@ def parse_args():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""Search logic:
   Single word:      direct term match
-  Multiple words:   NEAR(4) proximity search (like SummaOrdo)
-  Quoted phrase:    exact phrase match (e.g. "intellectual soul")
-  FTS5 operators:   AND, OR, NOT, prefix *
+  Multiple words:   AND semantics -- every word must appear (" AND "-joined)
+  Quoted phrase:    exact phrase match -- the literal quotes are preserved and
+                    the inner text is wrapped in FTS5 double quotes (e.g.
+                    '"beatific vision"')
+  FTS5 operators:   queries containing AND, OR or NOT pass through to FTS5
+                    unchanged; prefix * works (e.g. faith*)
 
 Examples:
   search_ccc.py virtue
@@ -132,20 +135,23 @@ def build_fts_query(query):
     """
     Build an FTS5 query string from user input.
     Single term: direct match
-    Multiple terms: NEAR(4) proximity
-    Quoted phrases: exact match
+    Multiple terms: AND semantics (every word must appear)
+    Quoted phrases: exact phrase match -- literal double quotes are kept and the inner
+        text is wrapped in FTS5 double quotes
+    FTS5 operators: queries containing AND, OR or NOT pass through to FTS5 unchanged
     """
     query = query.strip()
 
     # Check if already has FTS5 operators
     if re.search(r'\b(AND|OR|NOT)\b', query, re.IGNORECASE):
         return query
-    # Check for exact phrase (properly quoted with space)
+    # Check for a literal quoted phrase; preserve the quotes and wrap the inner
+    # text in FTS5 double quotes so it is matched as an exact phrase
     phrase_match = re.match(r'^"([^"]+)"$', query)
     if phrase_match:
         inner = phrase_match.group(1).strip()
         if inner:
-            return inner
+            return '"' + inner + '"'
 
     words = query.split()
     if len(words) == 1:
