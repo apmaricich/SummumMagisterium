@@ -21,19 +21,36 @@ import sys
 
 
 DB_FILE = "catechism.db"
-PART_DIRS = ["Part_One", "Part_Two", "Part_Three", "Part_Four"]
-
-# Regex patterns for paragraph detection
-PARA_RE = re.compile(r'^(\d{2,4})\s+(.+)$')
+PART_DIRS = ["Part_One", "Part_Two", "Part_Three", "Part_Four", "Prologue"]
 
 # Known non-paragraph patterns (footnotes, cross-references, etc.)
+MAX_PARA = 2865
+MIN_TEXT_LEN = 30
+PARA_RE = re.compile(r'^(\d{1,4})\s+(.+)$')
+SHORT_CITATION_RE = re.compile(r"^[A-Z][a-z]+\s+.+\bDS\s+\d+")
+
+
+def is_citation_line(text):
+    """Heuristic: is this line citation/reference text rather than prose?"""
+    low = text.lower()
+    if low.startswith("cf.") or low.startswith("cf ") or low.startswith("cf."):
+        return True
+    if text.endswith(".") and len(text.split()) < 6:
+        return True
+    if SHORT_CITATION_RE.match(text) and len(text) < 130:
+        return True
+    return False
+
+
 def is_paragraph_start(text):
     """Check if a line starting with a number is an actual paragraph."""
     # Exclude preprocessed footnote markers
     if text.startswith('[FOOTNOTE]'):
         return False
     # Very short lines (likely citations)
-    if len(text) < 50:
+    if len(text) < MIN_TEXT_LEN:
+        return False
+    if is_citation_line(text):
         return False
     return True
 
@@ -117,53 +134,56 @@ def parse_article_metadata(filepath):
     return metadata
 
 
-def split_article_into_paragraphs(content, last_para_num=0):
+def split_article_into_paragraphs(content, last_para_num=0, filename="<file>"):
     """Split article content into individual numbered paragraphs.
-    
-    Only accepts paragraph numbers that are strictly greater than the last seen number,
-    ensuring we never index the same paragraph number twice (handles footnote references).
+
+    A line starts a new paragraph only if the number is strictly greater than
+    the previously accepted paragraph and the body is prose-like (not a
+    citation/footnote line). Dropped candidates (out of sequence, junk) are
+    logged with their line number inside the file.
     """
     paragraphs = []
-    lines = content.split('\n')
-    
+    last_num = last_para_num
     current_para_num = None
     current_content = []
-    
-    for line in lines:
-        stripped = line.strip()
+    n_line = 0
+
+    for raw_line in content.split('\n'):
+        n_line += 1
+        stripped = raw_line.strip()
         if not stripped:
             if current_content and current_para_num is not None:
                 paragraphs.append((current_para_num, ' '.join(current_content).strip()))
-                last_para_num = current_para_num
+                last_num = current_para_num
                 current_content = []
                 current_para_num = None
             continue
-        
-        # Check if this line starts a new paragraph
+
         m = PARA_RE.match(stripped)
         if m and is_paragraph_start(m.group(2)):
             proposed_num = int(m.group(1))
-            # Only accept if it's strictly greater than last seen
-            if proposed_num > last_para_num:
-                # Save previous paragraph if any
+            if 1 <= proposed_num <= MAX_PARA and proposed_num > last_num:
                 if current_content and current_para_num is not None:
                     paragraphs.append((current_para_num, ' '.join(current_content).strip()))
-                    last_para_num = current_para_num
-                
+                    last_num = current_para_num
                 current_para_num = proposed_num
                 current_content = [m.group(2)]
-            else:
-                # Footnote reference, not a real paragraph start
+                continue
+            # Dropped candidate: out of sequence / junk number.
+            print(f"  [DROP] {filename} line {n_line}: paragraph {proposed_num} "
+                  f"not in sequence (last accepted {last_num}); skipped")
+            if current_para_num is not None:
                 current_content.append(stripped)
-        else:
-            # Continuation of current paragraph or non-paragraph content
-            current_content.append(stripped)
-    
+            continue
+
+        # Continuation of current paragraph or non-paragraph content
+        current_content.append(stripped)
+
     # Flush last paragraph
     if current_content and current_para_num is not None:
         paragraphs.append((current_para_num, ' '.join(current_content).strip()))
-    
-    return paragraphs, current_para_num if current_para_num else last_para_num
+
+    return paragraphs, current_para_num if current_para_num else last_num
 
 
 def index_articles(conn, base_path):
@@ -173,7 +193,6 @@ def index_articles(conn, base_path):
     total_articles = 0
     total_paragraphs = 0
     errors = []
-    indexed_paras = set()  # Track paragraph numbers to avoid duplicates
     
     for part_dir_name in PART_DIRS:
         part_dir = os.path.join(base_path, part_dir_name)
@@ -239,22 +258,27 @@ def index_articles(conn, base_path):
                 """, (content_id, content))
                 
                 # Split into paragraphs and index individually
-                # Reset last_para for each article file
-                article_paragraphs, _ = split_article_into_paragraphs(content, 0)
+                # Paragraphs are globally unique and contiguous by design,
+                # so no cross-file dedup is applied: each file is indexed as-is.
+                article_paragraphs, _ = split_article_into_paragraphs(content, 0, filename)
+                last_indexed_para = None
                 for para_num, para_content in article_paragraphs:
-                    if para_num not in indexed_paras:
-                        cur.execute("""
-                            INSERT INTO paragraphs (article_id, paragraph_num, content)
-                            VALUES (?, ?, ?)
-                        """, (article_id, para_num, para_content))
-                        para_id = cur.lastrowid
-                        
-                        cur.execute("""
-                            INSERT INTO paragraph_fts (rowid, content)
-                            VALUES (?, ?)
-                        """, (para_id, para_content))
-                        total_paragraphs += 1
-                        indexed_paras.add(para_num)
+                    # Guard against duplicated numbers within a single file
+                    if last_indexed_para is not None and para_num <= last_indexed_para:
+                        print(f"  [DROP] {filename}: duplicate/out-of-order paragraph {para_num}; skipped")
+                        continue
+                    last_indexed_para = para_num
+                    cur.execute("""
+                        INSERT INTO paragraphs (article_id, paragraph_num, content)
+                        VALUES (?, ?, ?)
+                    """, (article_id, para_num, para_content))
+                    para_id = cur.lastrowid
+
+                    cur.execute("""
+                        INSERT INTO paragraph_fts (rowid, content)
+                        VALUES (?, ?)
+                    """, (para_id, para_content))
+                    total_paragraphs += 1
                 
                 total_articles += 1
                 
