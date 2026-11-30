@@ -95,12 +95,41 @@ def test_show_last_paragraph():
 
 
 def test_show_nonexistent_paragraph():
-    """Test displaying a paragraph that doesn't exist."""
+    """Test displaying a paragraph that doesn't exist: error and exit 1."""
     with tempfile.TemporaryDirectory() as tmpdir:
         db_path = make_db(tmpdir)
         result = run_show(999, db_path)
-        assert result.returncode == 0
+        assert result.returncode == 1
         assert "Paragraph 999 not found" in result.stdout
+
+
+def run_search(args, db_path):
+    """Run search_ccc.py with the given args and database."""
+    result = subprocess.run(
+        [sys.executable, SCRIPT] + args + ["-d", db_path],
+        capture_output=True,
+        text=True
+    )
+    return result
+
+
+def test_invalid_range_exits_nonzero_without_results_block():
+    """Test that an invalid --range exits non-zero and prints no results block."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        db_path = make_db(tmpdir)
+        result = run_search(["grace", "--range", "banana"], db_path)
+        assert result.returncode != 0
+        assert "Error: invalid range" in result.stdout
+        assert "result(s) for" not in result.stdout
+
+
+def test_missing_query_exits_nonzero():
+    """Test that a missing query exits non-zero."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        db_path = make_db(tmpdir)
+        result = run_search([], db_path)
+        assert result.returncode != 0
+        assert "Error: Query is required" in result.stdout
 
 
 def test_show_9999():
@@ -142,6 +171,8 @@ if __name__ == "__main__":
         ("test_show_9999", test_show_9999),
         ("test_show_1", test_show_1),
         ("test_show_no_query_required", test_show_no_query_required),
+        ("test_invalid_range_exits_nonzero_without_results_block", test_invalid_range_exits_nonzero_without_results_block),
+        ("test_missing_query_exits_nonzero", test_missing_query_exits_nonzero),
     ]
 
     passed = 0

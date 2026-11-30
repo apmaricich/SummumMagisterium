@@ -2,6 +2,11 @@
 """
 Search the Catechism index using SQLite FTS5.
 
+Exit codes:
+  0 - success (search ran, or --show found the paragraph)
+  1 - operational error: paragraph not found by --show, database not found
+  2 - usage error: missing query, invalid --range
+
 Interface: python3 search_ccc.py [query] [options]
 
 Options:
@@ -165,8 +170,10 @@ def build_filters(args, mode):
         mode: "article" for article-level search, "paragraph" for paragraph-level search
 
     Returns:
-        (sql_fragment, params) tuple, or None if args.para_range is invalid
-        (error message already printed to stdout, matching prior behavior).
+        (sql_fragment, params) tuple.
+
+    Raises/exits:
+        Exits with code 2 if args.para_range is invalid (error printed to stdout).
     """
     parts = []
     params = []
@@ -186,7 +193,7 @@ def build_filters(args, mode):
             end = int(end.strip())
         except ValueError:
             print(f"Error: invalid range: {args.para_range}")
-            return None
+            sys.exit(2)
         if mode == "article":
             parts.append(" AND a.paragraph_start <= ? AND a.paragraph_end >= ?")
             params.extend([end, start])
@@ -252,8 +259,6 @@ def search_articles(conn, query, args):
     params = [fts_query]
 
     filters = build_filters(args, "article")
-    if filters is None:
-        return []
     sql += filters[0]
     params.extend(filters[1])
 
@@ -288,8 +293,6 @@ def search_paragraphs(conn, query, args):
     params = [fts_query]
 
     filters = build_filters(args, "paragraph")
-    if filters is None:
-        return []
     sql += filters[0]
     params.extend(filters[1])
 
@@ -335,7 +338,7 @@ def show_paragraph(conn, para_num):
 
     if row is None:
         print(f"Error: Paragraph {para_num} not found in the Catechism.")
-        return
+        return False
 
     row = dict(row)
 
@@ -346,6 +349,7 @@ def show_paragraph(conn, para_num):
     if content:
         print(content)
     print("-" * 60)
+    return True
 
 
 def print_results(results, query, args):
@@ -389,14 +393,14 @@ def main():
 
     if args.show is not None:
         # --show displays a paragraph by number; no query required
-        show_paragraph(conn, args.show)
+        found = show_paragraph(conn, args.show)
         conn.close()
-        return
+        sys.exit(0 if found else 1)
 
     if not args.query:
         print("Error: Query is required (use --show NUM to display a specific paragraph)")
         conn.close()
-        return
+        sys.exit(2)
 
     if args.paragraph or args.para_range:
         # If paragraph or range is specified, use paragraph-level search
